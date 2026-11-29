@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import gc
 import os
 from unittest.mock import MagicMock
 
@@ -37,7 +38,11 @@ def qapp():
     app = QApplication.instance()
     if app is None:
         app = QApplication(["--platform", "offscreen"])
-    return app
+    yield app
+    app.closeAllWindows()
+    app.processEvents()
+    gc.collect()
+    app.quit()
 
 
 @pytest.fixture(autouse=True)
@@ -203,5 +208,8 @@ class TestMainWindowIntegration:
             window.nav_list.setCurrentRow(idx)
             assert window.stack.currentIndex() == idx
 
-        # Close and teardown cleanly
+        # Close and teardown cleanly before interpreter shutdown
         window.close()
+        window.deleteLater()
+        qapp.processEvents()
+        gc.collect()
