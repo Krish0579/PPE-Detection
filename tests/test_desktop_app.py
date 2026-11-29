@@ -34,20 +34,22 @@ from src.video.pipeline import TelemetryState, VideoPipeline
 
 @pytest.fixture(scope="session")
 def qapp():
-    """Ensure a single persistent QApplication instance in offscreen mode."""
+    """Ensure a single persistent QApplication instance."""
+    from PySide6.QtCore import QLibraryInfo
+
+    plugins_path = QLibraryInfo.path(QLibraryInfo.LibraryPath.PluginsPath)
+    if plugins_path:
+        os.environ["QT_QPA_PLATFORM_PLUGIN_PATH"] = plugins_path
+        os.environ["QT_PLUGIN_PATH"] = plugins_path
+
     app = QApplication.instance()
-    created = app is None
-    if created:
-        app = QApplication(["--platform", "offscreen"])
+    if app is None:
+        app = QApplication([])
     yield app
     app.closeAllWindows()
     app.processEvents()
     gc.collect()
     app.processEvents()
-    if created:
-        import shiboken6
-
-        shiboken6.delete(app)
 
 
 @pytest.fixture(autouse=True)
