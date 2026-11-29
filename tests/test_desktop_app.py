@@ -5,15 +5,15 @@ from __future__ import annotations
 import os
 from unittest.mock import MagicMock
 
+# Ensure headless Qt offscreen platform before importing PySide6
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
 import cv2
 import numpy as np
 import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QImage
 from PySide6.QtWidgets import QApplication, QMessageBox
-
-# Ensure headless Qt offscreen platform
-os.environ["QT_QPA_PLATFORM"] = "offscreen"
 
 from src.core.ppe_associator import WorkerStatus
 from src.desktop.main_window import MainWindow

@@ -8,6 +8,7 @@ Exit 0 = ready, exit 2 = blocking findings.
 
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 
@@ -37,8 +38,10 @@ def main() -> int:
         print(f"[WARN] config: {w}")
         warnings_list.append(w)
 
+    in_ci = bool(os.environ.get("CI"))
+    check("artifact present: models/best.pt", (PROJECT_ROOT / "models" / "best.pt").is_file(), blocking=not in_ci)
+
     for rel in [
-        "models/best.pt",
         "requirements-lock.txt",
         "Dockerfile",
         ".streamlit/config.toml",

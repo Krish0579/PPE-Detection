@@ -22,6 +22,15 @@ jobs:
           python-version: ${{ matrix.python-version }}
           cache: pip
 
+      - name: Install system Qt/OpenCV runtime libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libgl1 libegl1 libglib2.0-0 libxkbcommon0 libdbus-1-3 \
+            libfontconfig1 libxcb-cursor0 libxcb-icccm4 libxcb-image0 \
+            libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 \
+            libxcb-xinerama0 libxcb-shape0
+
       - name: Install dependencies
         run: pip install -r requirements-dev.txt
 
@@ -35,6 +44,7 @@ jobs:
         run: pytest tests/ -q --cov=src --cov-report=term-missing
         env:
           YOLO_CONFIG_DIR: ${{ github.workspace }}/.cache/ultralytics
+          QT_QPA_PLATFORM: offscreen
 
       - name: Production readiness gate (offline)
         run: python scripts/prod_readiness_check.py
