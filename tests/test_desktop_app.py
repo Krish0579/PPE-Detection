@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import gc
 import os
 from unittest.mock import MagicMock
 
@@ -35,18 +36,38 @@ from src.video.pipeline import TelemetryState, VideoPipeline
 def qapp():
     """Ensure a single persistent QApplication instance in offscreen mode."""
     app = QApplication.instance()
-    if app is None:
+    created = app is None
+    if created:
         app = QApplication(["--platform", "offscreen"])
-    return app
+    yield app
+    app.closeAllWindows()
+    app.processEvents()
+    gc.collect()
+    app.processEvents()
+    if created:
+        import shiboken6
+
+        shiboken6.delete(app)
 
 
 @pytest.fixture(autouse=True)
 def mock_message_boxes(monkeypatch):
-    """Prevent modal popups from blocking or crashing in headless tests."""
+    """Prevent modal popups and hardware camera probes in headless tests."""
     monkeypatch.setattr(QMessageBox, "information", lambda *args, **kwargs: QMessageBox.StandardButton.Ok)
     monkeypatch.setattr(QMessageBox, "warning", lambda *args, **kwargs: QMessageBox.StandardButton.Ok)
     monkeypatch.setattr(QMessageBox, "critical", lambda *args, **kwargs: QMessageBox.StandardButton.Ok)
     monkeypatch.setattr(QMessageBox, "question", lambda *args, **kwargs: QMessageBox.StandardButton.Yes)
+
+    orig_capture = cv2.VideoCapture
+
+    def _safe_capture(source, *args, **kwargs):
+        if isinstance(source, int):
+            stub = MagicMock()
+            stub.isOpened.return_value = False
+            return stub
+        return orig_capture(source, *args, **kwargs)
+
+    monkeypatch.setattr(cv2, "VideoCapture", _safe_capture)
 
 
 @pytest.fixture
@@ -203,5 +224,8 @@ class TestMainWindowIntegration:
             window.nav_list.setCurrentRow(idx)
             assert window.stack.currentIndex() == idx
 
-        # Close and teardown cleanly
+        # Close and teardown cleanly before QApplication deletion
         window.close()
+        window.deleteLater()
+        qapp.processEvents()
+        gc.collect()
