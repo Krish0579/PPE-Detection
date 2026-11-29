@@ -43,13 +43,23 @@ def qapp():
         os.environ["QT_PLUGIN_PATH"] = plugins_path
 
     app = QApplication.instance()
-    if app is None:
+    created = app is None
+    if created:
         app = QApplication([])
     yield app
+    for widget in list(app.topLevelWidgets()):
+        if hasattr(widget, "shutdown"):
+            widget.shutdown()
+        widget.close()
+        widget.deleteLater()
     app.closeAllWindows()
     app.processEvents()
     gc.collect()
     app.processEvents()
+    if created:
+        import shiboken6
+
+        shiboken6.delete(app)
 
 
 @pytest.fixture(autouse=True)
@@ -227,6 +237,7 @@ class TestMainWindowIntegration:
             assert window.stack.currentIndex() == idx
 
         # Close and teardown cleanly before QApplication deletion
+        window.shutdown()
         window.close()
         window.deleteLater()
         qapp.processEvents()

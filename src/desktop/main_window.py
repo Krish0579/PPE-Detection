@@ -331,13 +331,17 @@ class MainWindow(QMainWindow):
         now_str = datetime.now().strftime("%Y-%m-%d  %H:%M:%S")
         self.lbl_clock.setText(now_str)
 
-    def closeEvent(self, event) -> None:
-        """Gracefully terminate background inference threads and camera hardware."""
-        logger.info("Shutting down SAFE SIGHT AI desktop application...")
+    def shutdown(self) -> None:
+        """Stop timers and background worker threads cleanly."""
         if hasattr(self, "_timer") and self._timer.isActive():
             self._timer.stop()
         if self.video_worker.isRunning():
             self.video_worker.stop_camera()
         if hasattr(self.view_video, "worker") and self.view_video.worker.isRunning():
             self.view_video.worker.stop()
+
+    def closeEvent(self, event) -> None:
+        """Gracefully terminate background inference threads and camera hardware."""
+        logger.info("Shutting down SAFE SIGHT AI desktop application...")
+        self.shutdown()
         super().closeEvent(event)
