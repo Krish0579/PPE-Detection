@@ -19,6 +19,8 @@ env/
 .ruff_cache/
 .cache/
 .matplotlib/
+.coverage
+*.bak*
 .roo/
 .swarm/
 dist/
@@ -32,7 +34,11 @@ awesome-freellm-apis/
 .claude-flow/
 .claude/
 .codex/
+.cursor/
+.freebuff/
 .gemini/
+__agent__/
+ruvector.db*
 
 # Runtime data & large weights
 .env
