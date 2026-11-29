@@ -42,7 +42,7 @@ jobs:
 
       - name: Pytest (with coverage floor)
         run: |
-          pytest tests/ --ignore=tests/test_desktop_app.py -q --cov=src --cov-report=
+          pytest tests/ --ignore=tests/test_desktop_app.py -q --cov=src --cov-report= --cov-fail-under=0
           pytest tests/test_desktop_app.py -q --cov=src --cov-append --cov-report=term-missing
         env:
           YOLO_CONFIG_DIR: ${{ github.workspace }}/.cache/ultralytics
